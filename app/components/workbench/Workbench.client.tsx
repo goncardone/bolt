@@ -286,6 +286,37 @@ export const Workbench = memo(
     const [isPushDialogOpen, setIsPushDialogOpen] = useState(false);
     const [fileHistory, setFileHistory] = useState<Record<string, FileHistory>>({});
 
+    // Keyboard shortcut for Save All (Ctrl+Shift+S)
+    useEffect(() => {
+      const handleKeyPress = async (e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 's') {
+          e.preventDefault();
+          const unsavedFiles = workbenchStore.unsavedFiles.get();
+          if (unsavedFiles.size > 0) {
+            try {
+              await workbenchStore.saveAllFiles();
+              toast.success(`Saved ${unsavedFiles.size} file${unsavedFiles.size > 1 ? 's' : ''}`, {
+                position: 'bottom-right',
+                autoClose: 2000,
+              });
+            } catch (error) {
+              toast.error('Failed to save some files', {
+                position: 'bottom-right',
+                autoClose: 3000,
+              });
+            }
+          } else {
+            toast.info('All files are already saved', {
+              position: 'bottom-right',
+              autoClose: 2000,
+            });
+          }
+        }
+      };
+      window.addEventListener('keydown', handleKeyPress);
+      return () => window.removeEventListener('keydown', handleKeyPress);
+    }, []);
+
     // const modifiedFiles = Array.from(useStore(workbenchStore.unsavedFiles).keys());
 
     const hasPreview = useStore(computed(workbenchStore.previews, (previews) => previews.length > 0));
@@ -424,6 +455,39 @@ export const Workbench = memo(
                           sideOffset={5}
                           align="end"
                         >
+                          <DropdownMenu.Item
+                            className={classNames(
+                              'cursor-pointer flex items-center w-full px-4 py-2 text-sm text-bolt-elements-textPrimary hover:bg-bolt-elements-item-backgroundActive gap-2 rounded-md group relative',
+                            )}
+                            onClick={async () => {
+                              const unsavedFiles = workbenchStore.unsavedFiles.get();
+                              if (unsavedFiles.size > 0) {
+                                try {
+                                  await workbenchStore.saveAllFiles();
+                                  toast.success(`Saved ${unsavedFiles.size} file${unsavedFiles.size > 1 ? 's' : ''}`, {
+                                    position: 'bottom-right',
+                                    autoClose: 2000,
+                                  });
+                                } catch (error) {
+                                  toast.error('Failed to save some files', {
+                                    position: 'bottom-right',
+                                    autoClose: 3000,
+                                  });
+                                }
+                              } else {
+                                toast.info('All files are already saved', {
+                                  position: 'bottom-right',
+                                  autoClose: 2000,
+                                });
+                              }
+                            }}
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="i-ph:floppy-disk" />
+                              <span>Save All (Ctrl+Shift+S)</span>
+                            </div>
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Separator className="my-1 border-t border-bolt-elements-borderColor" />
                           <DropdownMenu.Item
                             className={classNames(
                               'cursor-pointer flex items-center w-full px-4 py-2 text-sm text-bolt-elements-textPrimary hover:bg-bolt-elements-item-backgroundActive gap-2 rounded-md group relative',
